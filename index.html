@@ -37,6 +37,14 @@
     .tab-btn.active { color: var(--primary); border-bottom: 3px solid var(--primary); }
     .tab-content { display: none; padding: 20px; }
     .tab-content.active { display: block; }
+
+    /* 子頁籤設計 (拍照 vs 手動) */
+    .sub-tabs { display: flex; background: #e0e0e0; border-radius: 10px; padding: 3px; margin-bottom: 15px; }
+    .sub-tab-btn { flex: 1; padding: 10px; text-align: center; font-size: 15px; font-weight: bold; color: #666; border: none; background: transparent; border-radius: 8px; cursor: pointer; transition: 0.2s; }
+    .sub-tab-btn.active { background: white; color: var(--accent); box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    .sub-content { display: none; }
+    .sub-content.active { display: block; }
+
     .card { background: white; border-radius: 15px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); }
     .section-title { font-size: 15px; font-weight: bold; margin-bottom: 12px; display: flex; align-items: center; gap: 5px; }
     input, select { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 10px; box-sizing: border-box; margin-bottom: 10px; font-size: 15px; background: white; }
@@ -104,9 +112,6 @@
     .insight-btn { background: #f29900; color: white; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: bold; }
     .insight-btn:disabled { background: #ccc; cursor: not-allowed; }
     #aiInsightContent { font-size: 14px; color: #444; margin-top: 12px; line-height: 1.6; display: none; text-align: left; background: white; padding: 10px; border-radius: 8px; }
-
-    .install-guide { background: #e3f2fd; border: 1px solid #90caf9; border-radius: 12px; padding: 15px; font-size: 13px; color: #1565c0; line-height: 1.5; margin-top: 10px; }
-    .install-guide b { color: #0d47a1; display: block; margin-bottom: 5px; font-size: 14px; }
   </style>
 </head>
 <body>
@@ -143,7 +148,7 @@
   <div id="record" class="tab-content active">
     <div class="card">
       <div class="section-title">✈️ 旅程與匯率設定</div>
-      <input type="text" id="tripName" list="savedTripsList" placeholder="旅程名稱" value="我的旅行" onchange="saveTripName(this.value); refreshAll(true);">
+      <input type="text" id="tripName" list="savedTripsList" placeholder="旅程名稱" onchange="saveTripName(this.value); refreshAll(true);">
       <div style="display: flex; gap: 10px; align-items: center;">
         <select id="countryMode" onchange="handleCountryChange()" style="flex: 2; margin-bottom:0;">
           <option value="TWD" data-rate="1">🇹🇼 台灣 (TWD)</option>
@@ -161,70 +166,75 @@
       </div>
     </div>
 
-    <div class="card">
-      <div class="section-title">⚡ 快速手動輸入</div>
-      <div class="manual-grid">
-        <input type="date" id="mDate">
-        <input type="time" id="mTime">
-        <select id="mCategory">
-          <option value="食">🍕 食</option><option value="衣">👕 衣</option><option value="住">🏠 住</option>
-          <option value="行">🚗 行</option><option value="育">📚 育</option><option value="樂">🎡 樂</option><option value="其他" selected>❓ 其他</option>
-        </select>
-        <input type="text" id="mStore" placeholder="店家名稱">
-        <input type="text" id="mItem" placeholder="品項名稱" class="full-row">
-        <input type="number" id="mAmt" placeholder="金額 (當地幣別)" class="full-row">
+    <div class="card" style="padding-top: 10px;">
+      <div class="sub-tabs">
+        <button class="sub-tab-btn active" onclick="switchSubTab('camera', this)">📸 拍照記帳</button>
+        <button class="sub-tab-btn" onclick="switchSubTab('manual', this)">✍️ 手動輸入</button>
       </div>
-      
-      <div class="section-title" style="margin-top:10px;">💳 支付方式</div>
-      <div class="pay-method-group">
-        <label class="pay-radio"><input type="radio" name="mPayType" value="cash" checked onchange="togglePayUI('m')"> <span>💵 現金</span></label>
-        <label class="pay-radio"><input type="radio" name="mPayType" value="card" onchange="togglePayUI('m')"> <span>💳 刷卡</span></label>
-      </div>
-      <div id="mCardArea" style="display:none; background:#f8f9fa; padding:10px; border-radius:10px; margin-bottom:10px;">
-        <div style="display:flex; gap:5px;"><input type="text" id="mCardName" list="bankList" placeholder="卡名..." style="margin-bottom:0;"><button onclick="addFavCard('mCardName')" style="background:var(--accent); color:white; border:none; border-radius:8px; padding:0 12px; white-space:nowrap;">+ 常用</button></div>
-        <div id="mFavCardsContainer" style="margin-top:8px;"></div>
-      </div>
-      <button id="manualBtn" class="btn btn-outline" onclick="submitManual()">送出單筆記帳</button>
-    </div>
 
-    <div class="card">
-      <div class="section-title">📸 AI 拍照辨識</div>
-      <div class="camera-grid">
-        <label for="pic1" class="upload-btn" id="lbl1" onclick="handleImgClick(event, 1)">拍照片</label><input type="file" id="pic1" accept="image/*" capture="environment" onchange="previewImg(1)">
-        <label for="pic2" class="upload-btn" id="lbl2" onclick="handleImgClick(event, 2)">拍照片</label><input type="file" id="pic2" accept="image/*" capture="environment" onchange="previewImg(2)">
-        <label for="pic3" class="upload-btn" id="lbl3" onclick="handleImgClick(event, 3)">拍照片</label><input type="file" id="pic3" accept="image/*" capture="environment" onchange="previewImg(3)">
-      </div>
-      <label for="album" class="album-btn" id="albumLbl" onclick="handleAlbumClick(event)">🖼️ 從相簿多選照片</label><input type="file" id="album" accept="image/*" multiple onchange="previewAlbum()">
-      
-      <button id="aiBtn" class="btn" onclick="submitAI()">幫我看收據 ✨</button>
-      
-      <div id="progressBarWrap"><div id="progressBar"></div></div>
-      <div id="aiStatus" style="margin-top:10px; font-size:13px; color:#666; text-align:center; font-weight:bold;"></div>
-      
-      <div id="aiPreviewArea">
-        <div class="section-title">🔍 確認結果</div>
-        <div id="aiItemList"></div>
-        <div class="ai-summary-row">
-          <span style="font-size:14px;">💰 實付總額修正：</span>
-          <div style="display:flex; align-items:center; gap:5px;"><input type="number" id="aiTotalInput" class="total-input-box"><span id="aiCurrencyLabel" style="font-weight:bold; color:#d44a00;"></span></div>
+      <div id="camera" class="sub-content active">
+        <div class="camera-grid">
+          <label for="pic1" class="upload-btn" id="lbl1" onclick="handleImgClick(event, 1)">拍照片</label><input type="file" id="pic1" accept="image/*" capture="environment" onchange="previewImg(1)">
+          <label for="pic2" class="upload-btn" id="lbl2" onclick="handleImgClick(event, 2)">拍照片</label><input type="file" id="pic2" accept="image/*" capture="environment" onchange="previewImg(2)">
+          <label for="pic3" class="upload-btn" id="lbl3" onclick="handleImgClick(event, 3)">拍照片</label><input type="file" id="pic3" accept="image/*" capture="environment" onchange="previewImg(3)">
         </div>
-        <div class="section-title">💳 支付方式</div>
+        <label for="album" class="album-btn" id="albumLbl" onclick="handleAlbumClick(event)">🖼️ 從相簿多選照片</label><input type="file" id="album" accept="image/*" multiple onchange="previewAlbum()">
+        
+        <button id="aiBtn" class="btn" onclick="submitAI()">幫我看收據 ✨</button>
+        
+        <div id="progressBarWrap"><div id="progressBar"></div></div>
+        <div id="aiStatus" style="margin-top:10px; font-size:13px; color:#666; text-align:center; font-weight:bold;"></div>
+        
+        <div id="aiPreviewArea">
+          <div class="section-title">🔍 確認結果</div>
+          
+          <div style="background: #e3f2fd; padding: 10px; border-radius: 8px; margin-bottom: 10px; display:flex; gap:10px;">
+             <input type="date" id="aiDate" style="flex:1; margin-bottom:0; background:white; font-size:14px;">
+             <input type="time" id="aiTime" style="flex:1; margin-bottom:0; background:white; font-size:14px;">
+          </div>
+
+          <div id="aiItemList"></div>
+          <div class="ai-summary-row">
+            <span style="font-size:14px;">💰 實付總額修正：</span>
+            <div style="display:flex; align-items:center; gap:5px;"><input type="number" id="aiTotalInput" class="total-input-box"><span id="aiCurrencyLabel" style="font-weight:bold; color:#d44a00;"></span></div>
+          </div>
+          <div class="section-title">💳 支付方式</div>
+          <div class="pay-method-group">
+            <label class="pay-radio"><input type="radio" name="aiPayType" value="cash" checked onchange="togglePayUI('ai')"> <span>💵 現金</span></label>
+            <label class="pay-radio"><input type="radio" name="aiPayType" value="card" onchange="togglePayUI('ai')"> <span>💳 刷卡</span></label>
+          </div>
+          <div id="aiCardArea" style="display:none; background:#f8f9fa; padding:10px; border-radius:10px; margin-bottom:15px;">
+            <div style="display:flex; gap:5px;"><input type="text" id="aiCardName" list="bankList" placeholder="卡名..." style="margin-bottom:0;"><button onclick="addFavCard('aiCardName')" style="background:var(--accent); color:white; border:none; border-radius:8px; padding:0 12px; white-space:nowrap;">+ 常用</button></div>
+            <div id="aiFavCardsContainer" style="margin-top:8px;"></div>
+          </div>
+          <button id="saveAiBtn" class="btn btn-accent" onclick="saveAIResults()">確認無誤，送出 ✅</button>
+        </div>
+      </div>
+
+      <div id="manual" class="sub-content">
+        <div class="manual-grid">
+          <input type="date" id="mDate">
+          <input type="time" id="mTime">
+          <select id="mCategory">
+            <option value="食">🍕 食</option><option value="衣">👕 衣</option><option value="住">🏠 住</option>
+            <option value="行">🚗 行</option><option value="育">📚 育</option><option value="樂">🎡 樂</option><option value="其他" selected>❓ 其他</option>
+          </select>
+          <input type="text" id="mStore" placeholder="店家名稱">
+          <input type="text" id="mItem" placeholder="品項名稱" class="full-row">
+          <input type="number" id="mAmt" placeholder="金額 (當地幣別)" class="full-row">
+        </div>
+        
+        <div class="section-title" style="margin-top:10px;">💳 支付方式</div>
         <div class="pay-method-group">
-          <label class="pay-radio"><input type="radio" name="aiPayType" value="cash" checked onchange="togglePayUI('ai')"> <span>💵 現金</span></label>
-          <label class="pay-radio"><input type="radio" name="aiPayType" value="card" onchange="togglePayUI('ai')"> <span>💳 刷卡</span></label>
+          <label class="pay-radio"><input type="radio" name="mPayType" value="cash" checked onchange="togglePayUI('m')"> <span>💵 現金</span></label>
+          <label class="pay-radio"><input type="radio" name="mPayType" value="card" onchange="togglePayUI('m')"> <span>💳 刷卡</span></label>
         </div>
-        <div id="aiCardArea" style="display:none; background:#f8f9fa; padding:10px; border-radius:10px; margin-bottom:15px;">
-          <div style="display:flex; gap:5px;"><input type="text" id="aiCardName" list="bankList" placeholder="卡名..." style="margin-bottom:0;"><button onclick="addFavCard('aiCardName')" style="background:var(--accent); color:white; border:none; border-radius:8px; padding:0 12px; white-space:nowrap;">+ 常用</button></div>
-          <div id="aiFavCardsContainer" style="margin-top:8px;"></div>
+        <div id="mCardArea" style="display:none; background:#f8f9fa; padding:10px; border-radius:10px; margin-bottom:10px;">
+          <div style="display:flex; gap:5px;"><input type="text" id="mCardName" list="bankList" placeholder="卡名..." style="margin-bottom:0;"><button onclick="addFavCard('mCardName')" style="background:var(--accent); color:white; border:none; border-radius:8px; padding:0 12px; white-space:nowrap;">+ 常用</button></div>
+          <div id="mFavCardsContainer" style="margin-top:8px;"></div>
         </div>
-        <button id="saveAiBtn" class="btn btn-accent" onclick="saveAIResults()">確認無誤，送出 ✅</button>
+        <button id="manualBtn" class="btn btn-outline" onclick="submitManual()">送出單筆記帳</button>
       </div>
-    </div>
-
-    <div class="install-guide">
-      <b>📱 想要像 App 一樣使用嗎？</b>
-      Apple (iOS)：點擊 Safari 下方的「分享」按鈕 ➔ 選擇「加入主畫面」。<br>
-      Android：點擊 Chrome 右上角「三個點」 ➔ 選擇「安裝應用程式」或「新增至主畫面」。
     </div>
   </div>
 
@@ -274,9 +284,8 @@
     <div class="modal-content" onclick="event.stopPropagation();">
       <h3 style="color: #ff4d4f;">⚠️ 確定刪除？</h3>
       <p style="text-align: center; margin-bottom: 20px;">這筆記錄會被刪掉，而且無法復原喔！</p>
-      <input type="text" id="delConfirmInput" placeholder="請輸入大寫 DELETE 確認" style="text-align:center; margin-bottom:15px;">
       <div style="display: flex; gap: 10px;">
-        <button onclick="document.getElementById('deleteModal').style.display='none'; document.getElementById('delConfirmInput').value='';" class="btn btn-outline" style="padding:10px; flex: 1;">取消</button>
+        <button onclick="document.getElementById('deleteModal').style.display='none';" class="btn btn-outline" style="padding:10px; flex: 1;">取消</button>
         <button onclick="executeDelete(this)" class="btn" style="padding:10px; flex: 1; background: #ff4d4f;">確定刪除</button>
       </div>
     </div>
@@ -289,11 +298,13 @@
     const OFFLINE_KEY = "offlineQueue_v1"; 
     const TRIPS_KEY = "savedTrips_v1";
     const CAT_LEARN_KEY = "aiCategoryMemory_v1"; 
+    const SETTINGS_KEY = "travelSettings_v1"; 
     
     let favoriteCards = JSON.parse(localStorage.getItem(STORAGE_KEY)) || ["國泰 CUBE卡"];
     let offlineQueue = JSON.parse(localStorage.getItem(OFFLINE_KEY)) || []; 
     let savedTrips = JSON.parse(localStorage.getItem(TRIPS_KEY)) || ["我的旅行"]; 
     let categoryMemory = JSON.parse(localStorage.getItem(CAT_LEARN_KEY)) || {}; 
+    let userSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY)) || { lastTrip: "我的旅行", lastCountry: "TWD" };
     
     let chartInstance = null, pendingAiRecords = [];
     let pendingDeleteUuids = ""; 
@@ -320,6 +331,18 @@
     function loadUser() { 
       document.getElementById('mUser').value = localStorage.getItem("travel_user_id") || ""; 
     }
+    
+    function saveCurrentSettings() {
+      userSettings.lastTrip = document.getElementById('tripName').value;
+      userSettings.lastCountry = document.getElementById('countryMode').value;
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(userSettings));
+    }
+
+    function loadCurrentSettings() {
+      document.getElementById('tripName').value = userSettings.lastTrip || "我的旅行";
+      document.getElementById('countryMode').value = userSettings.lastCountry || "TWD";
+      handleCountryChange(); 
+    }
 
     function renderTripList() {
       document.getElementById('savedTripsList').innerHTML = savedTrips.map(t => `<option value="${t}">`).join('');
@@ -332,6 +355,7 @@
         localStorage.setItem(TRIPS_KEY, JSON.stringify(savedTrips));
         renderTripList();
       }
+      saveCurrentSettings(); 
     }
 
     function resetInsightBtn() {
@@ -384,18 +408,11 @@
 
     function confirmDelete(uuidsStr) { 
       pendingDeleteUuids = uuidsStr; 
-      document.getElementById('delConfirmInput').value = ''; 
       document.getElementById('deleteModal').style.display = 'flex'; 
     }
 
     async function executeDelete(btnEl) {
       if (!pendingDeleteUuids) return;
-      
-      if (document.getElementById('delConfirmInput').value !== 'DELETE') {
-         alert("請正確輸入大寫 DELETE 以確認刪除");
-         return;
-      }
-      
       btnEl.disabled = true; 
       btnEl.innerText = "🗑️ 刪除中...";
       const uuids = pendingDeleteUuids.split(',');
@@ -539,6 +556,18 @@
         if (!data.success) throw new Error(data.message);
         
         pendingAiRecords = data.items; 
+        
+        // 將 AI 日期預設填入新欄位，若 AI 沒抓到則用當下時間
+        let aiParsedDate = new Date();
+        if(pendingAiRecords.length > 0 && pendingAiRecords[0].receiptDate) {
+           const d = new Date(pendingAiRecords[0].receiptDate.replace(" ", "T"));
+           if(!isNaN(d.getTime())) aiParsedDate = d;
+        }
+        const offset = aiParsedDate.getTimezoneOffset() * 60000;
+        const localISO = (new Date(aiParsedDate - offset)).toISOString();
+        document.getElementById('aiDate').value = localISO.split('T')[0];
+        document.getElementById('aiTime').value = aiParsedDate.getHours().toString().padStart(2, '0') + ':' + aiParsedDate.getMinutes().toString().padStart(2, '0');
+
         renderAIPreview(); 
         
         clearInterval(progressTimer); 
@@ -610,6 +639,9 @@
       const cardName = document.getElementById('aiCardName').value.trim();
       const paymentObj = payType === 'cash' ? { type: 'cash', name: '現金' } : { type: 'card', name: cardName || '未指定' };
       
+      // 取得使用者校正後的日期
+      const correctedDate = `${document.getElementById('aiDate').value}T${document.getElementById('aiTime').value}`;
+
       pendingAiRecords.forEach(r => { categoryMemory[r.chineseName] = r.mainCategory; });
       localStorage.setItem(CAT_LEARN_KEY, JSON.stringify(categoryMemory));
 
@@ -619,9 +651,9 @@
         if (Math.abs(mTotal - calculatedTotal) > 0.01) {
           const diff = (mTotal - calculatedTotal).toFixed(2);
           const mainStore = pendingAiRecords.length > 0 ? pendingAiRecords[0].storeName : "未辨識店家";
-          toSave.push({ chineseName: `⚠️ 差額補正`, storeName: mainStore, localAmount: Number(diff), mainCategory: "其他", receiptDate: pendingAiRecords[0]?.receiptDate });
+          toSave.push({ chineseName: `⚠️ 差額補正`, storeName: mainStore, localAmount: Number(diff), mainCategory: "其他", receiptDate: correctedDate });
         }
-        const records = toSave.map(r => ({ datetime: normalizeDateStr(r.receiptDate), item: r.chineseName, store: r.storeName || "AI", amount: r.localAmount, currency, category: r.mainCategory || "其他", rate, trip, source: "AI", payment: paymentObj }));
+        const records = toSave.map(r => ({ datetime: normalizeDateStr(correctedDate), item: r.chineseName, store: r.storeName || "AI", amount: r.localAmount, currency, category: r.mainCategory || "其他", rate, trip, source: "AI", payment: paymentObj }));
         const data = await apiPost({ action: "add_records", records });
         if (!data.success) throw new Error();
         
@@ -835,6 +867,14 @@
       if(id === 'report') refreshAll(false); 
     }
 
+    // 新增：切換子頁籤 (拍照 vs 手動)
+    function switchSubTab(id, el) {
+      document.querySelectorAll('.sub-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.sub-tab-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      el.classList.add('active');
+    }
+
     function toggleCustomDate() { 
       document.getElementById('customDateContainer').style.display = document.getElementById('dateRange').value === 'custom' ? 'flex' : 'none'; 
     }
@@ -842,6 +882,7 @@
     function handleCountryChange() { 
       const sel = document.getElementById('countryMode'); 
       document.getElementById('currentRate').value = sel.options[sel.selectedIndex].dataset.rate; 
+      saveCurrentSettings(); 
       fetchLiveRate(); 
     }
 
@@ -868,17 +909,17 @@
       const localISOTime = (new Date(now - offset)).toISOString();
       document.getElementById('mDate').value = localISOTime.split('T')[0]; 
       document.getElementById('mTime').value = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0'); 
-      handleCountryChange(); 
+      
       renderFavCards(); 
       renderTripList(); 
     }
 
     window.onload = () => { 
       loadUser(); 
+      loadCurrentSettings(); 
       setDefaultTime(); 
       if(!navigator.onLine) document.getElementById('offlineBanner').style.display = 'block'; 
     };
   </script>
 </body>
 </html>
-
