@@ -18,7 +18,10 @@
   <style>
     :root { --primary: #34a853; --bg: #f4f7f6; --text: #333; --accent: #1a73e8; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); margin: 0; color: var(--text); padding-bottom: 20px; }
-    .header { background: white; padding: 15px 20px 0; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+    
+    #offlineBanner { display: none; background: #ff4d4f; color: white; text-align: center; padding: 8px; font-size: 13px; font-weight: bold; position: sticky; top: 0; z-index: 1000; }
+    
+    .header { background: white; padding: 15px 20px 0; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 99; }
     
     .title { display: flex; align-items: center; justify-content: center; gap: 15px; padding: 10px 0; margin-bottom: 10px; }
     .title img { height: 56px; width: 56px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
@@ -104,8 +107,6 @@
 
     .install-guide { background: #e3f2fd; border: 1px solid #90caf9; border-radius: 12px; padding: 15px; font-size: 13px; color: #1565c0; line-height: 1.5; margin-top: 10px; }
     .install-guide b { color: #0d47a1; display: block; margin-bottom: 5px; font-size: 14px; }
-    
-    #offlineBanner { display: none; background: #ff4d4f; color: white; text-align: center; padding: 8px; font-size: 13px; font-weight: bold; position: sticky; top: 0; z-index: 1000; }
   </style>
 </head>
 <body>
@@ -287,7 +288,7 @@
     const STORAGE_KEY = "myFavCards_v1";
     const OFFLINE_KEY = "offlineQueue_v1"; 
     const TRIPS_KEY = "savedTrips_v1";
-    const CAT_LEARN_KEY = "aiCategoryMemory_v1"; // 🔴 自動分類記憶
+    const CAT_LEARN_KEY = "aiCategoryMemory_v1"; 
     
     let favoriteCards = JSON.parse(localStorage.getItem(STORAGE_KEY)) || ["國泰 CUBE卡"];
     let offlineQueue = JSON.parse(localStorage.getItem(OFFLINE_KEY)) || []; 
@@ -568,7 +569,6 @@
       document.getElementById('aiCurrencyLabel').innerText = document.getElementById('countryMode').value;
       
       pendingAiRecords.forEach((item, i) => {
-        // 🔴 自動分類記憶：如果這個品項以前被使用者修正過，自動套用！
         if (categoryMemory[item.chineseName]) {
             item.mainCategory = categoryMemory[item.chineseName];
         }
@@ -576,7 +576,6 @@
         const div = document.createElement('div'); 
         div.className = 'preview-item';
         
-        // 🔴 預留信心分數判斷：未來若 GAS 傳送 confidence < 0.7，邊框變紅並給予提示
         const isLowConf = item.confidence !== undefined && item.confidence < 0.7;
         div.style.borderLeft = isLowConf ? '4px solid #ff4d4f' : `4px solid ${item.displayColor || '#1a73e8'}`;
         const warnHtml = isLowConf ? '<span style="color:#ff4d4f; font-size:12px; margin-left:5px;">⚠️ 需確認</span>' : '';
@@ -611,7 +610,6 @@
       const cardName = document.getElementById('aiCardName').value.trim();
       const paymentObj = payType === 'cash' ? { type: 'cash', name: '現金' } : { type: 'card', name: cardName || '未指定' };
       
-      // 🔴 儲存使用者的分類記憶
       pendingAiRecords.forEach(r => { categoryMemory[r.chineseName] = r.mainCategory; });
       localStorage.setItem(CAT_LEARN_KEY, JSON.stringify(categoryMemory));
 
@@ -658,7 +656,6 @@
       const category = document.getElementById('mCategory').value;
       const records = [{ datetime: normalizeDateStr(date), item, store: document.getElementById('mStore').value.trim() || "手動", amount: amt, currency: document.getElementById('countryMode').value, category: category, rate: Number(document.getElementById('currentRate').value)||1, trip: trip, source: "Manual", payment: paymentObj }];
       
-      // 🔴 手動記帳同樣儲存記憶
       categoryMemory[item] = category;
       localStorage.setItem(CAT_LEARN_KEY, JSON.stringify(categoryMemory));
 
@@ -848,7 +845,6 @@
       fetchLiveRate(); 
     }
 
-    // 🔴 匯率 Fallback (防呆警示)
     async function fetchLiveRate() { 
       const curr = document.getElementById('countryMode').value; 
       if (curr === "TWD") return;
@@ -862,8 +858,7 @@
            throw new Error();
         }
       } catch (e) {
-         // 彈出提示告知使用者切換預設匯率
-         alert("⚠️ 匯率即時更新失敗，旅咖已套用預設匯率，你也可以手動微調喔！");
+         console.warn("⚠️ 匯率取得失敗，將使用預設匯率。");
       } 
     }
     
@@ -886,3 +881,4 @@
   </script>
 </body>
 </html>
+
