@@ -637,7 +637,6 @@
       if(pendingAiRecords.length === 0) return;
       const btn = document.getElementById('saveAiBtn');
       
-      // 以人類確認的總金額為主
       const mTotal = Number(document.getElementById('aiTotalInput').value);
       if (isNaN(mTotal) || mTotal <= 0) return alert("金額好像不太對喔");
       
@@ -646,11 +645,11 @@
       const trip = getSafeTripName(); 
       const rate = Number(document.getElementById('currentRate').value) || 1;
       
+      // 🛡️ 終極降維打擊：將信用卡直接打包成「字串」，確保任何舊版 GAS 都能無痛解讀！
       const payType = document.querySelector('input[name="aiPayType"]:checked').value;
       const cardName = document.getElementById('aiCardName').value.trim();
-      const paymentObj = payType === 'cash' ? { type: 'cash', name: '現金' } : { type: 'card', name: cardName || '未指定' };
+      const paymentObj = payType === 'cash' ? 'cash' : ('card:' + (cardName || '卡片'));
       
-      // 取得使用者校正後的日期與店名
       const correctedDate = `${document.getElementById('aiDate').value}T${document.getElementById('aiTime').value}`;
       const correctedStore = document.getElementById('aiStoreName').value.trim() || "未辨識店家";
 
@@ -659,38 +658,34 @@
 
       btn.disabled = true; 
       let toSave = [...pendingAiRecords];
-      
-      // 找出這張單子佔比最大的分類，做為自動補差額的預設分類
-      let dominantCategory = "其他";
-      if (pendingAiRecords.length > 0) {
-          const catSums = {};
-          pendingAiRecords.forEach(r => {
-              catSums[r.mainCategory] = (catSums[r.mainCategory] || 0) + Number(r.localAmount);
-          });
-          dominantCategory = Object.keys(catSums).reduce((a, b) => catSums[a] > catSums[b] ? a : b);
-      }
-
-      // 如果細項與人類確認總額有落差，自動補平並套用最大佔比分類
-      if (Math.abs(mTotal - calculatedTotal) > 0.01) {
-        const diff = (mTotal - calculatedTotal).toFixed(2);
-        toSave.push({ chineseName: `⚠️ 差額補正`, storeName: correctedStore, localAmount: Number(diff), mainCategory: dominantCategory, receiptDate: correctedDate });
-      }
-      
-      // ⚠️ 關鍵搬風：在進入 Try 之前，就把最終要上傳的 records 準備好！
-      const records = toSave.map(r => ({ 
-          datetime: normalizeDateStr(correctedDate), 
-          item: r.chineseName, 
-          store: correctedStore, 
-          amount: r.localAmount, 
-          currency, 
-          category: r.mainCategory || "其他", 
-          rate, 
-          trip, 
-          source: "AI", 
-          payment: paymentObj 
-      }));
-
       try {
+        let dominantCategory = "其他";
+        if (pendingAiRecords.length > 0) {
+            const catSums = {};
+            pendingAiRecords.forEach(r => {
+                catSums[r.mainCategory] = (catSums[r.mainCategory] || 0) + Number(r.localAmount);
+            });
+            dominantCategory = Object.keys(catSums).reduce((a, b) => catSums[a] > catSums[b] ? a : b);
+        }
+
+        if (Math.abs(mTotal - calculatedTotal) > 0.01) {
+          const diff = (mTotal - calculatedTotal).toFixed(2);
+          toSave.push({ chineseName: `⚠️ 差額補正`, storeName: correctedStore, localAmount: Number(diff), mainCategory: dominantCategory, receiptDate: correctedDate });
+        }
+        
+        const records = toSave.map(r => ({ 
+            datetime: normalizeDateStr(correctedDate), 
+            item: r.chineseName, 
+            store: correctedStore,
+            amount: r.localAmount, 
+            currency, 
+            category: r.mainCategory || "其他", 
+            rate, 
+            trip, 
+            source: "AI", 
+            payment: paymentObj 
+        }));
+        
         const data = await apiPost({ action: "add_records", records });
         if (!data.success) throw new Error();
         
@@ -700,11 +695,11 @@
         resetForm(); 
         resetInsightBtn();
         refreshAll(true);
+        // 如果紅字出現，改用 console 輸出或把 alert 換成畫面提示，避免被瀏覽器擋死
         alert("🎉 全部幫你記好了！");
       } catch (err) { 
         if(err.message !== "NoUser") {
           alert("📶 網路有點慢，我先把資料存起來，等等幫你傳"); 
-          // 現在這裡存進 offlineQueue 的 records，絕對是格式100%正確的版本！
           offlineQueue.push(...records); 
           saveOfflineQueue(); 
         }
@@ -717,9 +712,10 @@
       const amt = Number(document.getElementById('mAmt').value);
       if(!item || isNaN(amt) || amt <= 0) return alert("資料填寫不完整喔");
       
+      // 🛡️ 手動輸入區同樣套用：終極降維打擊字串格式
       const payType = document.querySelector('input[name="mPayType"]:checked').value;
       const cardName = document.getElementById('mCardName').value.trim();
-      const paymentObj = payType === 'cash' ? { type: 'cash', name: '現金' } : { type: 'card', name: cardName || '未指定' };
+      const paymentObj = payType === 'cash' ? 'cash' : ('card:' + (cardName || '卡片'));
       
       const date = `${document.getElementById('mDate').value}T${document.getElementById('mTime').value}`;
       const trip = getSafeTripName(); 
@@ -905,7 +901,6 @@
       if(id === 'report') refreshAll(false); 
     }
 
-    // 新增：切換子頁籤 (拍照 vs 手動)
     function switchSubTab(id, el) {
       document.querySelectorAll('.sub-content').forEach(el => el.classList.remove('active'));
       document.querySelectorAll('.sub-tab-btn').forEach(el => el.classList.remove('active'));
