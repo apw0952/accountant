@@ -659,37 +659,38 @@
 
       btn.disabled = true; 
       let toSave = [...pendingAiRecords];
-      try {
-        // 找出這張單子佔比最大的分類，做為自動補差額的預設分類
-        let dominantCategory = "其他";
-        if (pendingAiRecords.length > 0) {
-            const catSums = {};
-            pendingAiRecords.forEach(r => {
-                catSums[r.mainCategory] = (catSums[r.mainCategory] || 0) + Number(r.localAmount);
-            });
-            dominantCategory = Object.keys(catSums).reduce((a, b) => catSums[a] > catSums[b] ? a : b);
-        }
+      
+      // 找出這張單子佔比最大的分類，做為自動補差額的預設分類
+      let dominantCategory = "其他";
+      if (pendingAiRecords.length > 0) {
+          const catSums = {};
+          pendingAiRecords.forEach(r => {
+              catSums[r.mainCategory] = (catSums[r.mainCategory] || 0) + Number(r.localAmount);
+          });
+          dominantCategory = Object.keys(catSums).reduce((a, b) => catSums[a] > catSums[b] ? a : b);
+      }
 
-        // 如果細項與人類確認總額有落差，自動補平並套用最大佔比分類
-        if (Math.abs(mTotal - calculatedTotal) > 0.01) {
-          const diff = (mTotal - calculatedTotal).toFixed(2);
-          toSave.push({ chineseName: `⚠️ 差額補正`, storeName: correctedStore, localAmount: Number(diff), mainCategory: dominantCategory, receiptDate: correctedDate });
-        }
-        
-        // 強制套用使用者介面上確認的「店名」與「日期」給所有品項
-        const records = toSave.map(r => ({ 
-            datetime: normalizeDateStr(correctedDate), 
-            item: r.chineseName, 
-            store: correctedStore, // 完全信任使用者修改的店名
-            amount: r.localAmount, 
-            currency, 
-            category: r.mainCategory || "其他", 
-            rate, 
-            trip, 
-            source: "AI", 
-            payment: paymentObj 
-        }));
-        
+      // 如果細項與人類確認總額有落差，自動補平並套用最大佔比分類
+      if (Math.abs(mTotal - calculatedTotal) > 0.01) {
+        const diff = (mTotal - calculatedTotal).toFixed(2);
+        toSave.push({ chineseName: `⚠️ 差額補正`, storeName: correctedStore, localAmount: Number(diff), mainCategory: dominantCategory, receiptDate: correctedDate });
+      }
+      
+      // ⚠️ 關鍵搬風：在進入 Try 之前，就把最終要上傳的 records 準備好！
+      const records = toSave.map(r => ({ 
+          datetime: normalizeDateStr(correctedDate), 
+          item: r.chineseName, 
+          store: correctedStore, 
+          amount: r.localAmount, 
+          currency, 
+          category: r.mainCategory || "其他", 
+          rate, 
+          trip, 
+          source: "AI", 
+          payment: paymentObj 
+      }));
+
+      try {
         const data = await apiPost({ action: "add_records", records });
         if (!data.success) throw new Error();
         
@@ -703,7 +704,8 @@
       } catch (err) { 
         if(err.message !== "NoUser") {
           alert("📶 網路有點慢，我先把資料存起來，等等幫你傳"); 
-          offlineQueue.push(...toSave); 
+          // 現在這裡存進 offlineQueue 的 records，絕對是格式100%正確的版本！
+          offlineQueue.push(...records); 
           saveOfflineQueue(); 
         }
       } finally { btn.disabled = false; }
