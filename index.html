@@ -645,7 +645,6 @@
       const trip = getSafeTripName(); 
       const rate = Number(document.getElementById('currentRate').value) || 1;
       
-      // 🛡️ 終極降維打擊：將信用卡直接打包成「字串」，確保任何舊版 GAS 都能無痛解讀！
       const payType = document.querySelector('input[name="aiPayType"]:checked').value;
       const cardName = document.getElementById('aiCardName').value.trim();
       const paymentObj = payType === 'cash' ? 'cash' : ('card:' + (cardName || '卡片'));
@@ -658,34 +657,43 @@
 
       btn.disabled = true; 
       let toSave = [...pendingAiRecords];
-      try {
-        let dominantCategory = "其他";
-        if (pendingAiRecords.length > 0) {
+
+      if (Math.abs(mTotal - calculatedTotal) > 0.01) {
+        const diff = (mTotal - calculatedTotal).toFixed(2);
+        
+        let dominantCategory = "其他"; 
+        if (toSave.length > 0) {
             const catSums = {};
-            pendingAiRecords.forEach(r => {
-                catSums[r.mainCategory] = (catSums[r.mainCategory] || 0) + Number(r.localAmount);
+            toSave.forEach(r => {
+                const cat = r.mainCategory || "其他";
+                catSums[cat] = (catSums[cat] || 0) + Number(r.localAmount || 0);
             });
-            dominantCategory = Object.keys(catSums).reduce((a, b) => catSums[a] > catSums[b] ? a : b);
+            dominantCategory = Object.keys(catSums).reduce((a, b) => catSums[a] > catSums[b] ? a : b) || "其他";
         }
 
-        if (Math.abs(mTotal - calculatedTotal) > 0.01) {
-          const diff = (mTotal - calculatedTotal).toFixed(2);
-          toSave.push({ chineseName: `⚠️ 差額補正`, storeName: correctedStore, localAmount: Number(diff), mainCategory: dominantCategory, receiptDate: correctedDate });
-        }
-        
-        const records = toSave.map(r => ({ 
-            datetime: normalizeDateStr(correctedDate), 
-            item: r.chineseName, 
-            store: correctedStore,
-            amount: r.localAmount, 
-            currency, 
-            category: r.mainCategory || "其他", 
-            rate, 
-            trip, 
-            source: "AI", 
-            payment: paymentObj 
-        }));
-        
+        toSave.push({ 
+            chineseName: `⚠️ 差額補正`, 
+            storeName: correctedStore, 
+            localAmount: Number(diff), 
+            mainCategory: dominantCategory, 
+            receiptDate: correctedDate 
+        });
+      }
+      
+      const records = toSave.map(r => ({ 
+          datetime: normalizeDateStr(correctedDate), 
+          item: r.chineseName, 
+          store: correctedStore,
+          amount: r.localAmount, 
+          currency, 
+          category: r.mainCategory || "其他", 
+          rate, 
+          trip, 
+          source: "AI", 
+          payment: paymentObj 
+      }));
+      
+      try {
         const data = await apiPost({ action: "add_records", records });
         if (!data.success) throw new Error();
         
@@ -695,7 +703,6 @@
         resetForm(); 
         resetInsightBtn();
         refreshAll(true);
-        // 如果紅字出現，改用 console 輸出或把 alert 換成畫面提示，避免被瀏覽器擋死
         alert("🎉 全部幫你記好了！");
       } catch (err) { 
         if(err.message !== "NoUser") {
@@ -712,7 +719,6 @@
       const amt = Number(document.getElementById('mAmt').value);
       if(!item || isNaN(amt) || amt <= 0) return alert("資料填寫不完整喔");
       
-      // 🛡️ 手動輸入區同樣套用：終極降維打擊字串格式
       const payType = document.querySelector('input[name="mPayType"]:checked').value;
       const cardName = document.getElementById('mCardName').value.trim();
       const paymentObj = payType === 'cash' ? 'cash' : ('card:' + (cardName || '卡片'));
