@@ -188,9 +188,10 @@
         <div id="aiPreviewArea">
           <div class="section-title">🔍 確認結果</div>
           
-          <div style="background: #e3f2fd; padding: 10px; border-radius: 8px; margin-bottom: 10px; display:flex; gap:10px;">
-             <input type="date" id="aiDate" style="flex:1; margin-bottom:0; background:white; font-size:14px;">
-             <input type="time" id="aiTime" style="flex:1; margin-bottom:0; background:white; font-size:14px;">
+          <div style="background: #e3f2fd; padding: 10px; border-radius: 8px; margin-bottom: 10px; display:flex; flex-wrap: wrap; gap:10px;">
+             <input type="date" id="aiDate" style="flex:1; min-width:120px; margin-bottom:0; background:white; font-size:14px;">
+             <input type="time" id="aiTime" style="flex:1; min-width:100px; margin-bottom:0; background:white; font-size:14px;">
+             <input type="text" id="aiStoreName" placeholder="店家名稱" style="flex:1 1 100%; margin-bottom:0; background:white; font-size:14px;">
           </div>
 
           <div id="aiItemList"></div>
@@ -557,16 +558,24 @@
         
         pendingAiRecords = data.items; 
         
-        // 將 AI 日期預設填入新欄位，若 AI 沒抓到則用當下時間
+        // 將 AI 日期與店名預設填入新欄位
         let aiParsedDate = new Date();
-        if(pendingAiRecords.length > 0 && pendingAiRecords[0].receiptDate) {
-           const d = new Date(pendingAiRecords[0].receiptDate.replace(" ", "T"));
-           if(!isNaN(d.getTime())) aiParsedDate = d;
+        let mainStore = "未辨識店家";
+        if(pendingAiRecords.length > 0) {
+           if(pendingAiRecords[0].receiptDate) {
+              const d = new Date(pendingAiRecords[0].receiptDate.replace(" ", "T"));
+              if(!isNaN(d.getTime())) aiParsedDate = d;
+           }
+           if(pendingAiRecords[0].storeName) {
+              mainStore = pendingAiRecords[0].storeName;
+           }
         }
+        
         const offset = aiParsedDate.getTimezoneOffset() * 60000;
         const localISO = (new Date(aiParsedDate - offset)).toISOString();
         document.getElementById('aiDate').value = localISO.split('T')[0];
         document.getElementById('aiTime').value = aiParsedDate.getHours().toString().padStart(2, '0') + ':' + aiParsedDate.getMinutes().toString().padStart(2, '0');
+        document.getElementById('aiStoreName').value = mainStore;
 
         renderAIPreview(); 
         
@@ -627,6 +636,8 @@
     async function saveAIResults() {
       if(pendingAiRecords.length === 0) return;
       const btn = document.getElementById('saveAiBtn');
+      
+      // 以人類確認的總金額為主
       const mTotal = Number(document.getElementById('aiTotalInput').value);
       if (isNaN(mTotal) || mTotal <= 0) return alert("金額好像不太對喔");
       
@@ -639,8 +650,9 @@
       const cardName = document.getElementById('aiCardName').value.trim();
       const paymentObj = payType === 'cash' ? { type: 'cash', name: '現金' } : { type: 'card', name: cardName || '未指定' };
       
-      // 取得使用者校正後的日期
+      // 取得使用者校正後的日期與店名
       const correctedDate = `${document.getElementById('aiDate').value}T${document.getElementById('aiTime').value}`;
+      const correctedStore = document.getElementById('aiStoreName').value.trim() || "未辨識店家";
 
       pendingAiRecords.forEach(r => { categoryMemory[r.chineseName] = r.mainCategory; });
       localStorage.setItem(CAT_LEARN_KEY, JSON.stringify(categoryMemory));
@@ -648,12 +660,36 @@
       btn.disabled = true; 
       let toSave = [...pendingAiRecords];
       try {
+        // 找出這張單子佔比最大的分類，做為自動補差額的預設分類
+        let dominantCategory = "其他";
+        if (pendingAiRecords.length > 0) {
+            const catSums = {};
+            pendingAiRecords.forEach(r => {
+                catSums[r.mainCategory] = (catSums[r.mainCategory] || 0) + Number(r.localAmount);
+            });
+            dominantCategory = Object.keys(catSums).reduce((a, b) => catSums[a] > catSums[b] ? a : b);
+        }
+
+        // 如果細項與人類確認總額有落差，自動補平並套用最大佔比分類
         if (Math.abs(mTotal - calculatedTotal) > 0.01) {
           const diff = (mTotal - calculatedTotal).toFixed(2);
-          const mainStore = pendingAiRecords.length > 0 ? pendingAiRecords[0].storeName : "未辨識店家";
-          toSave.push({ chineseName: `⚠️ 差額補正`, storeName: mainStore, localAmount: Number(diff), mainCategory: "其他", receiptDate: correctedDate });
+          toSave.push({ chineseName: `⚠️ 差額補正`, storeName: correctedStore, localAmount: Number(diff), mainCategory: dominantCategory, receiptDate: correctedDate });
         }
-        const records = toSave.map(r => ({ datetime: normalizeDateStr(correctedDate), item: r.chineseName, store: r.storeName || "AI", amount: r.localAmount, currency, category: r.mainCategory || "其他", rate, trip, source: "AI", payment: paymentObj }));
+        
+        // 強制套用使用者介面上確認的「店名」與「日期」給所有品項
+        const records = toSave.map(r => ({ 
+            datetime: normalizeDateStr(correctedDate), 
+            item: r.chineseName, 
+            store: correctedStore, // 完全信任使用者修改的店名
+            amount: r.localAmount, 
+            currency, 
+            category: r.mainCategory || "其他", 
+            rate, 
+            trip, 
+            source: "AI", 
+            payment: paymentObj 
+        }));
+        
         const data = await apiPost({ action: "add_records", records });
         if (!data.success) throw new Error();
         
