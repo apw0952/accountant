@@ -322,6 +322,7 @@
       syncOfflineQueue(); 
     });
 
+    // 格式化金額
     function formatMoney(num) {
       return new Intl.NumberFormat('zh-TW').format(Math.round(num));
     }
@@ -534,7 +535,7 @@
       let progress = 0;
       progressBar.style.width = '0%';
       
-      const pool = ["🧠 旅咖正在看收據內容...", "👀 幫你找出每一筆消費...", "💰 幫你算一下匯率...", "📊 幫你分類花費中...", "🧾 整理成好讀的明細...", "🔍 仔細對帳中，等我一下..."];
+      const pool = ["🧠 旅咖正在看收據內容...", "👀 幫你找出每一筆消費...", "💰 幫你算一下匯率...", "📊 幫你分類花費中...", "🧾 整理成好讀的明細...", "🔍 仔謝對帳中，等我一下..."];
       const messages = pool.sort(() => 0.5 - Math.random()).slice(0, 5);
       let msgIndex = 0;
       
@@ -665,7 +666,7 @@
         if (toSave.length > 0) {
             const catSums = {};
             toSave.forEach(r => {
-                const cat = r.mainCategory || "其他";
+                const cat = r.mainCategory || " ಇತರ";
                 catSums[cat] = (catSums[cat] || 0) + Number(r.localAmount || 0);
             });
             dominantCategory = Object.keys(catSums).reduce((a, b) => catSums[a] > catSums[b] ? a : b) || "其他";
@@ -875,6 +876,7 @@
       }
     }
 
+    // 🎯 圖片壓縮函數 (已微調畫質參數至 0.45，最大邊長維持超省流量的 600)
     async function compressImg(f) { 
       return new Promise(res => { 
         const r = new FileReader(); 
@@ -888,7 +890,7 @@
             if (w > h) { if (w > m) { h *= m/w; w = m; } } else { if (h > m) { w *= m/h; h = m; } } 
             c.width = w; c.height = h; 
             c.getContext('2d').drawImage(i, 0, 0, w, h); 
-            res(c.toDataURL('image/jpeg', 0.6).split(',')[1]); 
+            res(c.toDataURL('image/jpeg', 0.45).split(',')[1]); 
           }; 
         }; 
       }); 
