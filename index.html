@@ -408,4 +408,34 @@
     function renderChart(catData){const c=$('categoryStatsList');c.replaceChildren();Object.entries(catData).filter(([_,v])=>Number(v)!==0).forEach(([k,v])=>{const r=el('div',undefined,'pay-stat-item');r.append(el('span',k),el('b','NT$ '+formatMoney(v)));c.append(r);});$('chartContainer').style.display=typeof Chart==='undefined'?'none':'block';if(typeof Chart==='undefined')return;if(Object.values(catData).some(n=>Number(n)<0))c.append(el('p','圓餅圖僅呈現正向淨支出；實際金額以分類明細與總額為準。','muted'));const labels=Object.keys(catData),data=Object.values(catData).map(n=>Math.max(0,Number(n)||0)),sum=data.reduce((a,b)=>a+b,0);const d={labels:sum?labels:['無正向支出'],datasets:[{data:sum?data:[1],backgroundColor:sum?labels.map(l=>CHART_COLORS[l]||'#ccc'):['#ddd']}]};if(chartInstance){chartInstance.data=d;chartInstance.update();}else chartInstance=new Chart($('expenseChart').getContext('2d'),{type:'doughnut',data:d,options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}}}});}
     function switchTab(id,button){document.querySelectorAll('.tab-content').forEach(e=>e.classList.toggle('active',e.id===id));document.querySelectorAll('.tab-btn').forEach(e=>e.classList.toggle('active',e===button));if(id==='report'){refreshAll();syncOfflineQueue();}window.scrollTo(0,0);}
     function switchSubTab(id,button){document.querySelectorAll('.sub-content').forEach(e=>e.classList.toggle('active',e.id===id));document.querySelectorAll('.sub-tab-btn').forEach(e=>e.classList.toggle('active',e===button));if(id==='manual'&&!manualTimeEdited&&!$('mItem').value&&!$('mAmt').value)setDefaultTime();}
-    function toggleCustomDate(){$('customDateContainer').style.display=$('dateRange').value==='custo
+    function toggleCustomDate(){$('customDateContainer').style.display=$('dateRange').value==='custom'?'flex':'none';}
+    window.addEventListener('storage',e=>{if(e.key===OFFLINE_KEY){offlineQueue=read(OFFLINE_KEY,[]);renderQueue();}});
+    window.addEventListener('offline',renderQueue);window.addEventListener('online',()=>{renderQueue();syncOfflineQueue();});
+    window.addEventListener('focus',()=>{if(!manualTimeEdited&&!$('mItem').value&&!$('mAmt').value)setDefaultTime();syncOfflineQueue();});
+    window.onload=()=>{loadUser();loadCurrentSettings();setDefaultTime();renderFavCards();renderTripList();renderQueue();updatePhotoCount();$('mCategory').value=userSettings.lastCategory||'其他';$('mCardName').value=userSettings.lastCard||'';if(userSettings.lastPay==='card')document.querySelector('input[name="mPayType"][value="card"]').checked=true;togglePayUI('m');if(!user())$('settingsPanel').open=true;syncOfflineQueue();};
+
+    async function compressImg(f) { 
+      return new Promise((res, reject) => { 
+        const r = new FileReader(); 
+        r.onerror = () => reject(new Error("無法讀取照片"));
+        r.readAsDataURL(f); 
+        r.onload = e => { 
+          const i = new Image(); 
+          i.onerror = () => reject(new Error("無法解碼照片，請改選相片"));
+          i.src = e.target.result; 
+          i.onload = () => { 
+            const c = document.createElement('canvas'); 
+            let w = i.width, h = i.height, m = 600; 
+            if (w > h) { if (w > m) { h *= m/w; w = m; } } else { if (h > m) { w *= m/h; h = m; } } 
+            c.width = w; c.height = h; 
+            c.getContext('2d').drawImage(i, 0, 0, w, h); 
+            res(c.toDataURL('image/jpeg', 0.6).split(',')[1]); 
+          }; 
+        }; 
+      }); 
+    }
+
+
+  </script>
+</body>
+</html>
