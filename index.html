@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+d<!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
@@ -122,6 +122,25 @@
     .small-btn,.chip-btn{border:1px solid #d5e3dc;border-radius:8px;background:white;color:#246544;font-size:13px;font-weight:600;padding:7px 10px;cursor:pointer}.small-btn:disabled{opacity:.55}.chip-btn{padding:3px 5px;border:0;background:transparent}.fav-card-chip{padding:2px 5px}.pending-card summary{font-size:14px}.queue-row{font-size:13px;border-bottom:1px solid #e5ebe5;padding:9px 0;overflow-wrap:anywhere}.receipt-card{padding:12px;border:1px solid #dce6df;border-radius:12px;margin:12px 0;background:#fcfdfb}.receipt-card h3{font-size:15px;margin:0 0 10px}.receipt-card .small-btn{margin:4px 4px 4px 0}.edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.field{min-width:0;display:block;text-align:left}.field[hidden]{display:none}.field input,.field select{margin:3px 0 6px;padding:8px;min-height:40px;font-size:16px;border-radius:8px}.line-editor{display:grid;grid-template-columns:2fr 1fr 1fr;gap:6px;align-items:end;border-top:1px solid #e3eae4;padding-top:7px}.line-editor .small-btn{grid-column:1/-1;justify-self:end}.amount-check{font-size:13px;font-weight:700;padding:9px 0}.modal-content.edit-modal{max-width:560px;text-align:left;overflow:auto;max-height:85dvh;padding:16px}.modal-content.edit-modal h3{position:sticky;top:0;background:white;padding:8px 0;z-index:1}.modal-actions{display:flex;gap:8px;position:sticky;bottom:0;background:white;padding:8px 0}.modal-content.edit-modal p{margin:8px 0;flex-grow:0;text-align:left;overflow:visible}.detail-item{gap:5px;padding:10px 0;flex-wrap:wrap}.detail-info{min-width:100px}.detail-amt{margin-right:0;font-size:14px}.detail-amt small{display:block}.detail-item .small-btn{padding:6px}.summary-box{margin-bottom:10px}.ai-insight-box{margin-top:12px}#aiInsightContent{white-space:pre-wrap}
     @media(max-width:370px){.edit-grid{grid-template-columns:1fr}.line-editor{grid-template-columns:1fr 1fr}.line-editor .field:first-child{grid-column:1/-1}}
 
+    /* 手機寬度修正：避免 flex/grid 子元素的內在最小寬度撐開頁面。 */
+    *, *::before, *::after {box-sizing:border-box;}
+    html, body {width:100%;min-width:0;}
+    .header,.tab-content,.card,#settingsPanel,.settings-inner {min-width:0;max-width:100%;}
+    #settingsPanel .user-box {grid-template-columns:minmax(0,1fr);}
+    .settings-inner > div[style*="display: flex"] {display:grid!important;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:8px!important;}
+    #countryMode,#currentRate {min-width:0;width:100%;font-size:16px;padding:9px;}
+    .status-line {flex-wrap:wrap;gap:6px;}
+    .status-line small {overflow-wrap:anywhere;flex:1 1 120px;}
+    .status-line button,.status-line span {flex:0 0 auto;}
+    #settingsPanel[open] ~ .status-line #rateSummary {display:none;}
+    #settingsPanel[open] ~ .status-line #syncButton {margin-left:auto;}
+    .tab-btn,.sub-tab-btn,.camera-grid > *,.line-editor > * {min-width:0;}
+    .line-editor {grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);}
+    .pay-method-group {flex-wrap:wrap;gap:12px;}
+    .detail-item,.pay-stat-item,.field {overflow-wrap:anywhere;}
+    .modal-content {min-width:0;max-width:100%;}
+    .modal-content.edit-modal {max-width:560px;}
+    @media(max-width:370px){.line-editor{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.status-line small{flex-basis:100px;}}
   </style>
 </head>
 <body>
@@ -147,7 +166,6 @@
     <details id="settingsPanel"><summary><span id="tripSummary">旅程設定</span><span class="muted">設定 ▾</span></summary>    <div class="user-box">
       <span style="font-size: 13px; font-weight: bold; color: #1565c0;">👤 使用者帳號:</span>
       <input type="text" id="mUser" placeholder="輸入你的名字(如: Amy)" onchange="saveUser(); syncOfflineQueue(); refreshAll(true);">
-    <input type="password" id="accessKey" placeholder="個人存取碼" autocomplete="current-password" onchange="saveAccess(); syncOfflineQueue(); refreshAll(true);">
     </div>
 
     <div class="settings-inner">
@@ -280,7 +298,7 @@
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycby5FLb554LEwSvWIt9_roqXadtB9tBVvwufig3Vr88gdLwYGubZiufDoDPhp7a9cg0/exec"; 
     const APP_TOKEN = "ai-travel-2026"; 
-    // 原有 API_URL、APP_TOKEN 由既有部署沿用，APP_TOKEN 僅是相容性識別，真正驗證由後端個別存取碼負責。
+    // 原有 API_URL、APP_TOKEN 由既有部署沿用，沿用原版驗證方式。
     const $ = id=>document.getElementById(id);
     const STORAGE_KEY='myFavCards_v1', OFFLINE_KEY='offlineQueue_v2', OLD_QUEUE_KEY='offlineQueue_v1', TRIPS_KEY='savedTrips_v1', CAT_LEARN_KEY='aiCategoryMemory_v1', SETTINGS_KEY='travelSettings_v1';
     const CATS=['食','衣','住','行','育','樂','其他'];
@@ -298,15 +316,13 @@
     const round=n=>Math.round(n*100)/100;
     function localNow(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
     function user(){return $('mUser').value.trim();}
-    function credential(u=user()){return $('mUser').value.trim()===u?$('accessKey').value:'';}
     function getSafeTripName(){return $('tripName').value.trim()||'我的旅行';}
     function currency(){return $('countryMode').value;}
     function rate(){const n=Number($('currentRate').value);if(!Number.isFinite(n)||n<=0||(currency()==='TWD'&&n!==1))throw new Error('請確認匯率');return n;}
-    function requireUser(){if(!user()||!credential())throw new Error('請先在設定填寫使用者與存取碼');}
+    function requireUser(){if(!user())throw new Error('請先在設定填寫使用者帳號');}
     function setDefaultTime(){const t=localNow();$('mDate').value=t.slice(0,10);$('mTime').value=t.slice(11);manualTimeEdited=false;}
-    function saveUser(){const u=user();localStorage.setItem('travel_user_id',u); $('accessKey').value=read('travel_access_'+u,'');clearReport();renderQueue();}
-    function saveAccess(){persist('travel_access_'+user(),$('accessKey').value);renderQueue();}
-    function loadUser(){$('mUser').value=localStorage.getItem('travel_user_id')||'';$('accessKey').value=read('travel_access_'+user(),'');}
+    function saveUser(){const u=user();localStorage.setItem('travel_user_id',u);clearReport();renderQueue();}
+    function loadUser(){$('mUser').value=localStorage.getItem('travel_user_id')||'';}
     function saveCurrentSettings(){userSettings.lastTrip=getSafeTripName();userSettings.lastCountry=currency();persist(SETTINGS_KEY,userSettings);updateHeader();}
     function loadCurrentSettings(){$('tripName').value=userSettings.lastTrip||'我的旅行';$('countryMode').value=userSettings.lastCountry||'TWD';handleCountryChange();}
     function renderTripList(){const list=$('savedTripsList');list.replaceChildren();savedTrips.forEach(t=>{const o=el('option');o.value=t;list.append(o);});}
@@ -324,17 +340,17 @@
     function paymentManual(){return document.querySelector('input[name="mPayType"]:checked').value==='cash'?'cash':'card:'+($('mCardName').value.trim()||'卡片');}
     function rememberManual(){userSettings.lastCategory=$('mCategory').value;userSettings.lastCard=$('mCardName').value;userSettings.lastPay=document.querySelector('input[name="mPayType"]:checked').value;persist(SETTINGS_KEY,userSettings);}
     async function apiPost(payload,owner=user()){
-      if(!owner||!credential(owner))throw new Error('請先設定帳號與存取碼');
+      if(!owner)throw new Error('請先設定帳號');
       if(!navigator.onLine){const e=new Error('目前離線');e.network=true;throw e;}
       const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
-      try{let res;try{res=await fetch(API_URL,{method:'POST',body:JSON.stringify({...payload,token:APP_TOKEN,userId:owner,accessKey:credential(owner)}),signal:controller.signal});}catch(_){const e=new Error('連線未確認');e.network=true;throw e;}if(!res.ok){const e=new Error('伺服器未確認（'+res.status+'）');e.network=true;throw e;}let d;try{d=await res.json();}catch(_){const e=new Error('伺服器回應無法確認');e.network=true;throw e;}if(!d.success)throw new Error(d.message||'操作失敗');return d;}finally{clearTimeout(timer);}
+      try{let res;try{res=await fetch(API_URL,{method:'POST',body:JSON.stringify({...payload,token:APP_TOKEN,userId:owner}),signal:controller.signal});}catch(err){const e=new Error(err.name==='AbortError'?'連線逾時，請稍後重試':'無法連到記帳後端（網路或部署回應異常）');e.network=true;throw e;}if(!res.ok){const e=new Error('伺服器未確認（'+res.status+'）');e.network=true;throw e;}let d;try{d=await res.json();}catch(_){const e=new Error('伺服器回應無法確認');e.network=true;throw e;}if(!d.success)throw new Error(d.message||'操作失敗');return d;}finally{clearTimeout(timer);}
     }
     function renderQueue(){const mine=offlineQueue.filter(x=>x.owner===user());$('syncCount').textContent=mine.length?`待同步 ${mine.length} 筆`:'無待同步';$('syncCount').dataset.kind=mine.length?'pending':'ok';$('syncButton').disabled=isSyncing||!mine.length;$('legacyNotice').hidden=!read(OLD_QUEUE_KEY,[]).length;$('offlineBanner').style.display=navigator.onLine?'none':'block';const box=$('pendingList');box.replaceChildren();mine.forEach(q=>{const r=q.records[0],row=el('div',undefined,'queue-row');row.append(el('span',`${r.trip} · ${r.store||r.item} · ${formatMoney(q.records.reduce((s,x)=>s+Number(x.amount),0))} ${r.currency}${q.error?'｜'+q.error:''}`));box.append(row);});const other=offlineQueue.length-mine.length;if(other)box.append(el('p',`另有 ${other} 筆其他帳號的待同步資料，切換原帳號後才能同步。`,'muted'));}
     function enqueue(groups,owner){const q=groups.map(records=>({id:records[0].groupId,owner,records}));const next=[...read(OFFLINE_KEY,[]),...q];persist(OFFLINE_KEY,next);offlineQueue=next;renderQueue();}
     function makeGroup(lines,meta){const groupId=uid();return lines.map(x=>({...meta,item:x.item,amount:x.amount,category:x.category,uuid:uid(),groupId}));}
     function migrateLegacy(){try{requireUser();const old=read(OLD_QUEUE_KEY,[]);if(!old.length)return; if(!confirm(`舊版有 ${old.length} 筆未確認資料，原本沒有帳號或交易識別碼。確定全部屬於「${user()}」且已核對雲端沒有重複，才匯入。`))return;const groups=old.map(r=>makeGroup([{item:r.item,amount:r.amount,category:r.category}],{...r,source:r.source||'Manual'}));enqueue(groups,user());localStorage.removeItem(OLD_QUEUE_KEY);renderQueue();syncOfflineQueue();}catch(e){status(e.message,'error');}}
     async function syncOfflineQueue(){
-      if(isSyncing||!navigator.onLine||!user()||!credential())return;
+      if(isSyncing||!navigator.onLine||!user())return;
       isSyncing=true;renderQueue();const owner=user();let synced=0;
       try{
         while(user()===owner&&navigator.onLine){
@@ -369,7 +385,7 @@
     function clearReport(){reportSeq++;currentStatsData=null;currentGroups=[];$('totalSpent').textContent='—';$('recentList').replaceChildren();$('paymentStatsList').replaceChildren();$('categoryStatsList').replaceChildren();$('reportStatus').textContent='請重新整理報表';if(chartInstance){chartInstance.destroy();chartInstance=null;}resetInsightBtn();}
     function groupRecords(records){const groups=new Map();records.forEach(r=>{const id=r.groupId||r.uuid;if(!groups.has(id))groups.set(id,[]);groups.get(id).push(r);});return Array.from(groups.values());}
     function renderRecent(){const list=$('recentList');list.replaceChildren();currentGroups.forEach(rows=>{const r=rows[0],sum=rows.reduce((s,x)=>s+x.amount,0),twd=rows.reduce((s,x)=>s+x.twd,0);const item=el('div',undefined,'detail-item');const info=el('div',undefined,'detail-info');info.append(el('b',r.store||'未知店家'),el('small',`${String(r.datetime).slice(0,16).replace('T',' ')} · ${rows.length}項 · ${r.payment.startsWith('card:')?'刷卡':'現金'}`));const money=el('div',`${formatMoney(sum)} ${r.currency}`,'detail-amt');if(r.currency!=='TWD')money.append(el('small',` 約 NT$${formatMoney(twd)}`,'muted'));item.append(info,money,action('編輯',e=>{e.stopPropagation();openEdit(rows);}),action('刪除',e=>{e.stopPropagation();confirmDelete(rows);},'small-btn danger-text'));item.addEventListener('click',()=>openEdit(rows));list.append(item);});if(!currentGroups.length)list.append(el('p','還沒有消費紀錄','muted'));}
-    async function refreshAll(force=false){const seq=++reportSeq;const owner=user(),trip=getSafeTripName();if(!owner||!credential()){clearReport();return;}if(!$('report').classList.contains('active'))return;$('reportStatus').textContent='讀取雲端資料…';resetInsightBtn();try{const d=await apiPost({action:'get_report',trip,range:$('dateRange').value,startDate:$('startDate').value,endDate:$('endDate').value,today:localNow().slice(0,10),force},owner);if(seq!==reportSeq||owner!==user()||trip!==getSafeTripName())return;currentStatsData=d.stats;currentGroups=groupRecords(d.recent.records);$('totalSpent').textContent='NT$ '+formatMoney(d.stats.total);renderChart(d.stats.categories);const box=$('paymentStatsList');box.replaceChildren();Object.entries(d.stats.payments).forEach(([k,v])=>{const row=el('div',undefined,'pay-stat-item');row.append(el('span',k.startsWith('card:')?k.slice(5):'現金'),el('b','NT$ '+formatMoney(v)));box.append(row);});renderRecent();$('reportStatus').textContent='雲端已更新；尚未同步的消費不包含在報表內';}catch(e){if(seq===reportSeq){$('reportStatus').textContent='報表未更新：'+e.message;currentStatsData=null;$('totalSpent').textContent='—';currentGroups=[];renderRecent();$('paymentStatsList').replaceChildren();$('categoryStatsList').replaceChildren();if(chartInstance){chartInstance.destroy();chartInstance=null;}}}}
+    async function refreshAll(force=false){const seq=++reportSeq;const owner=user(),trip=getSafeTripName();if(!owner){clearReport();return;}if(!$('report').classList.contains('active'))return;$('reportStatus').textContent='讀取雲端資料…';resetInsightBtn();try{const d=await apiPost({action:'get_report',trip,range:$('dateRange').value,startDate:$('startDate').value,endDate:$('endDate').value,today:localNow().slice(0,10),force},owner);if(seq!==reportSeq||owner!==user()||trip!==getSafeTripName())return;currentStatsData=d.stats;currentGroups=groupRecords(d.recent.records);$('totalSpent').textContent='NT$ '+formatMoney(d.stats.total);renderChart(d.stats.categories);const box=$('paymentStatsList');box.replaceChildren();Object.entries(d.stats.payments).forEach(([k,v])=>{const row=el('div',undefined,'pay-stat-item');row.append(el('span',k.startsWith('card:')?k.slice(5):'現金'),el('b','NT$ '+formatMoney(v)));box.append(row);});renderRecent();$('reportStatus').textContent='雲端已更新；尚未同步的消費不包含在報表內';}catch(e){if(seq===reportSeq){$('reportStatus').textContent='報表未更新：'+e.message;currentStatsData=null;$('totalSpent').textContent='—';currentGroups=[];renderRecent();$('paymentStatsList').replaceChildren();$('categoryStatsList').replaceChildren();if(chartInstance){chartInstance.destroy();chartInstance=null;}}}}
     function openEdit(rows){const first=rows[0],owner=user(),originalTrip=getSafeTripName();const r={store:first.store,date:String(first.datetime).slice(0,10),time:String(first.datetime).slice(11,16),currency:first.currency,rate:first.rate,payment:first.payment.startsWith('card:')?'card':'cash',card:first.payment.startsWith('card:')?first.payment.slice(5):'',trip:first.trip,items:rows.map(x=>({uuid:x.uuid,item:x.item,amount:x.amount,category:x.category}))};const box=$('editFields');box.replaceChildren();commonFields(r,box);box.append(field('旅程',r.trip,v=>r.trip=v));const items=el('div');const total=el('p');const update=()=>{total.textContent='消費合計 '+formatMoney(r.items.reduce((s,x)=>s+(Number(x.amount)||0),0))+' '+r.currency;};itemFields(r,items,update,false);box.append(items,total);update();$('editModal').style.display='flex';$('editSave').onclick=async()=>{const b=$('editSave');b.disabled=true;try{if(user()!==owner||getSafeTripName()!==originalTrip)throw Error('帳號或旅程已切換，請重新開啟明細');if(!r.trip.trim())throw Error('旅程不得空白');r.total=round(r.items.reduce((s,x)=>s+Number(x.amount),0));const meta=validateDraft(r);await apiPost({action:'update_record',trip:originalTrip,records:r.items.map(x=>({...meta,...x,amount:Number(x.amount),trip:r.trip.trim()}))},owner);$('editModal').style.display='none';status('已修改','ok');refreshAll(true);}catch(e){$('editError').textContent=e.message;}finally{b.disabled=false;}};$('editError').textContent='';}
     function confirmDelete(rows){pendingDelete={owner:user(),trip:getSafeTripName(),ids:rows.map(x=>x.uuid)};$('deleteModal').style.display='flex';}
     async function executeDelete(btn){if(!pendingDelete)return;btn.disabled=true;try{const p=pendingDelete;if(user()!==p.owner||getSafeTripName()!==p.trip)throw Error('帳號或旅程已切換');await apiPost({action:'delete_record',uuids:p.ids,trip:p.trip},p.owner);$('deleteModal').style.display='none';pendingDelete=null;refreshAll(true);status('已刪除完整交易','ok');}catch(e){status(e.message,'error');$('deleteModal').style.display='none';}finally{btn.disabled=false;}}
@@ -381,7 +397,7 @@
     window.addEventListener('storage',e=>{if(e.key===OFFLINE_KEY){offlineQueue=read(OFFLINE_KEY,[]);renderQueue();}});
     window.addEventListener('offline',renderQueue);window.addEventListener('online',()=>{renderQueue();syncOfflineQueue();});
     window.addEventListener('focus',()=>{if(!manualTimeEdited&&!$('mItem').value&&!$('mAmt').value)setDefaultTime();syncOfflineQueue();});
-    window.onload=()=>{loadUser();loadCurrentSettings();setDefaultTime();renderFavCards();renderTripList();renderQueue();updatePhotoCount();$('mCategory').value=userSettings.lastCategory||'其他';$('mCardName').value=userSettings.lastCard||'';if(userSettings.lastPay==='card')document.querySelector('input[name="mPayType"][value="card"]').checked=true;togglePayUI('m');if(!user()||!credential())$('settingsPanel').open=true;syncOfflineQueue();};
+    window.onload=()=>{loadUser();loadCurrentSettings();setDefaultTime();renderFavCards();renderTripList();renderQueue();updatePhotoCount();$('mCategory').value=userSettings.lastCategory||'其他';$('mCardName').value=userSettings.lastCard||'';if(userSettings.lastPay==='card')document.querySelector('input[name="mPayType"][value="card"]').checked=true;togglePayUI('m');if(!user())$('settingsPanel').open=true;syncOfflineQueue();};
 
     async function compressImg(f) { 
       return new Promise((res, reject) => { 
