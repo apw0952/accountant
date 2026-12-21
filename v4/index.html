@@ -178,11 +178,16 @@
     #familyGate{display:flex;z-index:1500;background:var(--bg);overflow:auto;align-items:center;}#familyGate[hidden]{display:none!important;}#familyGate .modal-content{max-width:360px;overflow:auto;}#familyGate.invite-overlay{background:rgba(0,0,0,.45);}#inviteDecision:not([hidden]),#familyJoinForm:not([hidden]){display:grid;gap:10px;}#familyGateMessage{margin:12px 0 18px;}.family-tag{color:#287b55;font-weight:600;}
     @media(max-width:320px){.edit-grid,.line-editor,#editFields .edit-grid,#editFields .line-editor,.manual-grid{grid-template-columns:minmax(0,1fr);}.edit-grid>.field,.line-editor>.field,.manual-grid>*{grid-column:1/-1;}}
 
+      #deviceLinkPanel[hidden],#deviceLinkResult[hidden],#linkOffer[hidden],#pairForm[hidden]{display:none!important;}
+    #deviceLinkPanel p,#pairForm p{font-size:14px;line-height:1.6;text-align:left;}
+    #deviceLinkCode{font-size:16px;font-family:monospace;width:100%;box-sizing:border-box;}
+    #pairForm label{display:block;text-align:left;font-weight:600;font-size:14px;}
+    #pairCode{width:100%;box-sizing:border-box;font-size:16px;}
   </style>
 </head>
 <body>
 
-  <div id="familyGate" class="modal-overlay" hidden><div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="inviteHeading"><h3 id="inviteHeading">共同記帳邀請</h3><p id="familyGateMessage">確認使用者身分中…</p><div id="inviteDecision" hidden><button id="inviteAccept" class="btn" type="button" onclick="acceptInvite()">接受邀請</button><button class="btn btn-outline" type="button" onclick="dismissInvite()">暫不加入</button></div><form hidden id="pairForm" onsubmit="pairOwner(event)"><input id="pairCode" aria-label="主帳配對碼" placeholder="主帳配對碼或完整邀請連結" autocomplete="off" required maxlength="512"><button class="btn" id="pairButton">繼續</button></form><form id="familyJoinForm" hidden onsubmit="joinFamily(event)"><label class="field"><span>你的名字</span><input id="joinName" maxlength="60" required autocomplete="name" placeholder="輸入你的名字"></label><button id="joinSubmit" class="btn" type="submit">確認加入</button><button type="button" class="btn btn-outline" onclick="dismissInvite()">取消</button></form><button type="button" class="small-btn" id="familyRetry" hidden onclick="startFamily()">重新連線</button><button type="button" class="small-btn" id="inviteClose" hidden onclick="dismissInvite()">關閉</button></div></div>
+  <div id="familyGate" class="modal-overlay" hidden><div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="inviteHeading"><h3 id="inviteHeading">共同記帳邀請</h3><p id="familyGateMessage">確認使用者身分中…</p><div id="inviteDecision" hidden><button id="inviteAccept" class="btn" type="button" onclick="acceptInvite()">接受邀請</button><button class="btn btn-outline" type="button" onclick="dismissInvite()">暫不加入</button></div><form hidden id="pairForm" onsubmit="pairOwner(event)"><label for="pairCode">貼上邀請連結或配對／裝置連結碼</label><input id="pairCode" placeholder="在這裡貼上，不用輸入網址列" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="512"><button class="btn" id="pairButton">繼續</button><p class="muted">已在 Safari 加入的家人：回 Safari 的「設定」→「加入主畫面／換裝置」，複製裝置連結碼，再回到這裡貼上。第一次受邀則貼上原始邀請連結。主帳仍使用試算表配對碼。</p></form><div id="deviceLinkPanel" hidden><p>在已登入的這個畫面產生連結碼，再貼到手機桌面圖示的啟用畫面。兩邊會使用同一個記帳身分及旅程，原本的登入不會被登出。</p><button class="btn" type="button" id="deviceLinkGenerate" onclick="generateDeviceLink()">產生裝置連結碼</button><div id="deviceLinkResult" hidden><p>15 分鐘內使用一次。請勿轉傳給其他人。</p><input id="deviceLinkCode" aria-label="裝置連結碼" readonly onclick="this.select()"><button class="btn" type="button" onclick="copyDeviceLink()">複製連結碼</button></div></div><button type="button" class="btn btn-outline" id="linkOffer" hidden onclick="openDeviceLink()">加入主畫面／換裝置</button><form id="familyJoinForm" hidden onsubmit="joinFamily(event)"><label class="field"><span>你的名字</span><input id="joinName" maxlength="60" required autocomplete="name" placeholder="輸入你的名字"></label><button id="joinSubmit" class="btn" type="submit">確認加入</button><button type="button" class="btn btn-outline" onclick="dismissInvite()">取消</button></form><button type="button" class="small-btn" id="familyRetry" hidden onclick="startFamily()">重新連線</button><button type="button" class="small-btn" id="inviteClose" hidden onclick="dismissInvite()">關閉</button></div></div>
   <div id="familyModal" class="modal-overlay" style="z-index:1300"><div class="modal-content trip-modal" role="dialog" aria-modal="true"><div class="trip-top"><h3>共同記帳人</h3><button class="small-btn" onclick="closeFamilyManage()">關閉</button></div><div id="familyManageBody" class="family-box"></div><p id="familyManageError" class="warn" role="status"></p></div></div>
   <div id="offlineBanner">目前離線｜可手動記帳，已儲存的資料恢復連線後同步</div>
 
@@ -207,7 +212,7 @@
       <input type="text" id="mUser" placeholder="輸入你的名字(如: Amy)" onchange="saveUser(); syncOfflineQueue();">
     </div>
 
-    <div id="guestAccount" class="muted" hidden>此裝置已建立記帳身分</div><div class="settings-inner">
+    <div id="guestAccount" hidden><div class="muted">此裝置已建立記帳身分</div><button type="button" class="small-btn" onclick="openDeviceLink()">加入主畫面／換裝置</button></div><div class="settings-inner">
       <div class="section-title">✈️ 旅程與匯率設定</div>
       <input type="hidden" id="tripName" value="我的旅行">
       <button type="button" class="trip-select" id="activeTripButton" onclick="openTrips('active')"><span>目前記帳旅程</span><b id="activeTripLabel">我的旅行</b><span>更改 ›</span></button>
@@ -413,7 +418,7 @@
         inviteDetails=null,appStarted=false,managedTrip=null;
     if(entryInvite)history.replaceState(null,'',location.pathname);
     function needAccess(){
-      showInviteText('受邀家人請開啟或貼上旅程邀請連結。主帳首次使用，請輸入試算表產生的配對碼。');
+      showInviteText('第一次使用，或要在桌面圖示使用既有記帳身分？請完成下方啟用。');
       $('inviteHeading').textContent='啟用旅咖小帳';
       $('inviteClose').hidden=true;$('pairForm').hidden=false;
     }
@@ -426,16 +431,40 @@
           $('pairCode').value='';await startFamily();return;
         }
         const newToken=ensureDeviceToken();
-        await rawRpc({action:'pair_owner',newToken,code:$('pairCode').value.trim().toLowerCase()});
+        const action=/^dl-/i.test(value)?'device_link_redeem':'pair_owner';
+        await rawRpc({action,newToken,code:value.toLowerCase()});
         $('pairCode').value='';await startFamily();
-      }catch(err){$('familyGateMessage').textContent=err.message;}
+      }catch(err){
+        // A connection may fail after the server has accepted a one-time code.
+        if(err.network){try{const s=await rawRpc({action:'family_bootstrap'});if(s.role!=='visitor'){$('pairCode').value='';entryInvite='';await startFamily();return;}}catch(_){}}
+        $('familyGateMessage').textContent=err.message;
+      }
       finally{$('pairButton').disabled=false;}
+    }
+    function openDeviceLink(){
+      if(familySession.role!=='guest')return;
+      entryInvite='';showInviteText('將目前的記帳身分連結到另一個裝置。');
+      $('inviteHeading').textContent='加入主畫面／換裝置';$('pairForm').hidden=true;$('deviceLinkPanel').hidden=false;
+    }
+    async function generateDeviceLink(){
+      if(familySession.role!=='guest'||$('deviceLinkGenerate').disabled)return;
+      $('deviceLinkGenerate').disabled=true;$('deviceLinkResult').hidden=true;$('deviceLinkCode').value='';
+      $('familyGateMessage').textContent='正在產生連結碼…';
+      try{const d=await apiPost({action:'device_link_create'});if($('deviceLinkPanel').hidden||$('familyGate').hidden)return;
+        $('deviceLinkCode').value=d.code;$('deviceLinkResult').hidden=false;$('familyGateMessage').textContent='連結碼已產生，請複製後到桌面圖示貼上。';
+      }catch(e){if(!$('deviceLinkPanel').hidden)$('familyGateMessage').textContent=e.message;}
+      finally{$('deviceLinkGenerate').disabled=false;}
+    }
+    async function copyDeviceLink(){
+      const f=$('deviceLinkCode');if(!f.value)return;
+      try{await navigator.clipboard.writeText(f.value);$('familyGateMessage').textContent='已複製。請開啟桌面圖示，在啟用畫面貼上。';}
+      catch(_){f.focus();f.select();try{if(document.execCommand('copy')){$('familyGateMessage').textContent='已複製。請到桌面圖示貼上。';return;}}catch(_){}$('familyGateMessage').textContent='請長按上方連結碼並複製，再到桌面圖示貼上。';}
     }
     function ensureDeviceToken(){let t=deviceToken();if(!/^[a-f0-9]{64}$/.test(t)){t=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem(FAMILY_DEVICE_KEY,t);}return t;}
     function finishFamily(s){$('pairForm').hidden=true;familySession=s;try{persist(FAMILY_CACHE_KEY,s);}catch(_){}$('familyGate').hidden=true;$('mUser').disabled=s.role==='guest';$('guestAccount').hidden=s.role!=='guest';if(s.role==='guest')$('mUser').value=s.name;if(!appStarted){appStarted=true;initApp();}else{loadUser();loadTripPrefs();clearReport();renderQueue();loadTrips();}}
     function invitePayload(action){return {action,code:entryInvite,userId:user(),familyToken:familySession.role==='guest'?deviceToken():''};}
-    function showInviteText(msg){$('familyGate').classList.toggle('invite-overlay',appStarted);$('familyGate').hidden=false;$('familyGateMessage').textContent=msg;$('inviteDecision').hidden=true;$('familyJoinForm').hidden=true;$('inviteClose').hidden=false;$('familyRetry').hidden=true;}
-    function dismissInvite(){entryInvite='';if(familySession.role==='visitor')return needAccess();$('familyGate').hidden=true;}
+    function showInviteText(msg){$('deviceLinkPanel').hidden=true;$('deviceLinkResult').hidden=true;$('deviceLinkCode').value='';$('linkOffer').hidden=true;$('inviteClose').textContent='關閉';$('familyGate').classList.toggle('invite-overlay',appStarted);$('familyGate').hidden=false;$('familyGateMessage').textContent=msg;$('inviteDecision').hidden=true;$('familyJoinForm').hidden=true;$('inviteClose').hidden=false;$('familyRetry').hidden=true;}
+    function dismissInvite(){entryInvite='';$('deviceLinkPanel').hidden=true;$('deviceLinkResult').hidden=true;$('deviceLinkCode').value='';$('linkOffer').hidden=true;if(familySession.role==='visitor')return needAccess();$('familyGate').hidden=true;}
     async function previewInvite(){showInviteText('正在確認邀請…');try{const d=await rawRpc(invitePayload('trip_invite_preview'));inviteDetails=d;if(d.joined){await finishJoined(d);return;}showInviteText(`${d.inviter} 邀請你成為「${d.tripName}」的共同記帳人。加入後可以查看、記錄及修改這趟旅程的全部消費。`);$('inviteDecision').hidden=false;$('inviteClose').hidden=true;}catch(e){showInviteText(e.message);$('familyRetry').hidden=!e.network;}}
 
     async function startFamily(){
@@ -459,7 +488,7 @@
     async function acceptInvite(){if(!inviteDetails)return;if(user()){await submitInvite('');return;}$('inviteDecision').hidden=true;$('familyJoinForm').hidden=false;$('joinName').value='';$('joinName').focus();}
     async function joinFamily(e){e.preventDefault();await submitInvite($('joinName').value.trim());}
     async function submitInvite(name){const b=$('joinSubmit'),a=$('inviteAccept');if(b.disabled)return;b.disabled=a.disabled=true;try{const payload={...invitePayload('trip_invite_join'),memberName:name};if(familySession.role==='visitor')payload.newToken=ensureDeviceToken();const d=await rawRpc(payload);await finishJoined(d);}catch(e){$('familyGateMessage').textContent=e.message;}finally{b.disabled=a.disabled=false;}}
-    async function finishJoined(d){if(d.role==='owner'&&d.id&&!user()){localStorage.setItem('tc_v4_travel_user_id',d.id);$('mUser').value=d.id;}if(d.role&& (familySession.role!==d.role||familySession.id!==d.id)&&d.role==='guest')finishFamily({role:d.role,id:d.id,name:d.name});else if(d.role==='owner'&&d.id){$('mUser').value=d.id;loadTripPrefs();}await loadTrips();const t=tripCatalog.find(x=>x.id===d.tripId);if(!t){showInviteText('已加入，旅程清單尚未更新。請重新連線。');$('familyRetry').hidden=false;return;}const busy=!!(pendingAiRecords.length||isSubmittingAI||allFiles().length||$('mItem').value||$('mAmt').value);if(!busy&&!t.archived){activeTripId=t.id;$('tripName').value=t.name;reportChoice=null;saveTripPrefs();saveCurrentSettings();clearReport();refreshAll();}showInviteText(`已加入「${t.name}」！`+(busy?' 已保留你未完成的記帳，完成後可從旅程選單切換。':''));$('inviteClose').textContent=busy?'返回記帳':'開始記帳';entryInvite='';}
+    async function finishJoined(d){if(d.role==='owner'&&d.id&&!user()){localStorage.setItem('tc_v4_travel_user_id',d.id);$('mUser').value=d.id;}if(d.role&& (familySession.role!==d.role||familySession.id!==d.id)&&d.role==='guest')finishFamily({role:d.role,id:d.id,name:d.name});else if(d.role==='owner'&&d.id){$('mUser').value=d.id;loadTripPrefs();}await loadTrips();const t=tripCatalog.find(x=>x.id===d.tripId);if(!t){showInviteText('已加入，旅程清單尚未更新。請重新連線。');$('familyRetry').hidden=false;return;}const busy=!!(pendingAiRecords.length||isSubmittingAI||allFiles().length||$('mItem').value||$('mAmt').value);if(!busy&&!t.archived){activeTripId=t.id;$('tripName').value=t.name;reportChoice=null;saveTripPrefs();saveCurrentSettings();clearReport();refreshAll();}showInviteText(`已加入「${t.name}」！`+(busy?' 已保留你未完成的記帳，完成後可從旅程選單切換。':''));$('inviteClose').textContent=busy?'返回記帳':'開始記帳';$('linkOffer').hidden=familySession.role!=='guest';entryInvite='';}
     async function apiPost(payload,owner=user()){
       if(!owner)throw new Error('請先設定帳號');
       if(!navigator.onLine){const e=new Error('目前離線');e.network=true;throw e;}
